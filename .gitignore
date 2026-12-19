@@ -1,11 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+build/
+dist/
+api/public/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local database
+mysql_data/
+
+# Development environments
 .idea/
 .vscode/
-node_modules/
-build/
+.vercel/
+
+# Temporary files and logs
 tmp/
 temp/
-.vercel/
-.vercel
-mysql_data/
-api/.env
-client/.env
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
