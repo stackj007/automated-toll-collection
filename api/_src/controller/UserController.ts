@@ -5,6 +5,7 @@ import passport from "../passport";
 import {Request, Response} from "express";
 import {Transaction} from "../entity/Transaction";
 import stripe from "../stripe";
+import { error } from "console";
 
 export class UserController {
   public async register(req: Request, res: Response) {
@@ -19,7 +20,7 @@ export class UserController {
     }
 
     if (password.length < 8) {
-      return res.status(403)
+      return res.status(403).json({error:"Use at least eight characters"})
     }
 
     if (confirmPassword !== password) {
@@ -49,18 +50,18 @@ export class UserController {
         return res.json({message: 'Logged in', user: req.user});
       });
     } catch (err) {
-      return res.status(500).json({message: err.message})
+      return res.status(500).json({error: 'Registration failed'})
     }
   }
 
   public async login(req: Request, res: Response) {
-    await (passport.authenticate('local', {failureMessage: 'failed'}, function (err, user, info) {
+    await (passport.authenticate('local', {failureMessage: 'failed'}, function (err:Error |null, user:User | false, info?: {message:string}) {
       if (err) {
         return res.status(500).json({message: err.message})
       }
 
       if (!user) {
-        return res.status(401).json({message: info.message})
+        return res.status(401).json({message: info?.message ?? 'Login failed'})
       }
 
       req.logIn(user, async function (err) {
@@ -102,11 +103,10 @@ export class UserController {
       const users = await AppDataSource.getRepository(
         User
       ).find()
-
-      users.forEach((user) => delete user.password)
       res.json(users)
     } catch (err) {
-      res.status(500).json({message: err.message})
+      console.error(err)
+      res.status(500).json({message: 'Error fetching users'})
     }
   }
 
@@ -116,18 +116,18 @@ export class UserController {
     try {
       const user = await AppDataSource.getRepository(User).findOneBy({id})
       if (!user) {
-        res.status(404)
+       return res.status(404).json({message: "User not found"})
       }
 
       if (user.isAdmin) {
-        res.status(403).json({message: "Can't delete admins"})
+        return res.status(403).json({message: "Can't delete admins"})
       }
 
       await AppDataSource.getRepository(User).delete(id)
       res.json({message: 'User deleted'})
     } catch (e) {
       console.error(e)
-      res.status(400).json({message: 'Error delete the user'})
+      res.status(400).json({message: 'Error deleting the user'})
     }
   }
 
@@ -138,7 +138,7 @@ export class UserController {
       const user = await AppDataSource.getRepository(User).findOneBy({id})
 
       if (!user) {
-        res.status(404).json({message: "user doesn't not exist"})
+       return res.status(404).json({message: "user doesn't not exist"})
       }
 
       await AppDataSource.getRepository(User).update(id, {name, email, isAdmin})

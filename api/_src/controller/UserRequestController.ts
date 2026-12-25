@@ -9,9 +9,12 @@ import {UserVehicleRequestStatus, VehicleType} from "../types";
 export class UserRequestController {
   public async submitRequest(req, res) {
     const {vehicleNumber, vehicleName, vehicleType} = req.body
-    if (!vehicleNumber || !vehicleName || !vehicleType) {
-      return res.status(400)
-    }
+
+   if (!vehicleNumber || !vehicleName || !vehicleType) {
+     return res.status(400).json({
+      message: 'Vehicle number, name and type are required'
+  })
+}
 
     if (!Object.values(VehicleType).includes(vehicleType.toLowerCase())) {
       return res.status(400).json({message: 'Invalid vehicle type'})
@@ -32,14 +35,21 @@ export class UserRequestController {
       return res.status(400).send('All files are required')
     }
 
-    const uploadedResults: UploadFileResult[] =
-      await utApi.uploadFiles([
+    let uploadedResults: UploadFileResult[]
+
+    try {
+      uploadedResults = await utApi.uploadFiles([
         new File([id.data], id.name),
         new File([license.data], license.name),
         new File([rcBook.data], rcBook.name),
       ])
+    } catch (error) {
+      console.error('UploadThing upload failed', error instanceof Error ? error.name : 'Unknown error')
+      return res.status(502).json({ message: 'Error uploading files, please try again' })
+    }
 
     if (uploadedResults.filter((result) => result.error).length > 0) {
+      console.error('UploadThing error codes:', uploadedResults.map(result => result.error?.code))
       return res.status(500).json({message: 'Error uploading files, please try again'})
     }
 
