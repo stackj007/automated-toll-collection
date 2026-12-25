@@ -12,13 +12,15 @@ import {Migration1715954825787} from "./migration/1715954825787-migration";
 import {Migration1715969585355} from "./migration/1715969585355-migration";
 import {Migration1716036243953} from "./migration/1716036243953-migration";
 
+const isVercel = process.env.VERCEL === '1'
 export const AppDataSource = new DataSource({
   type: process.env.DATABASE_TYPE as 'mysql' | 'postgres',
   url: process.env.DATABASE_URL,
   synchronize: false,
-  migrationsRun: true,
+  migrationsRun: !isVercel,
   logging: process.env.DATABASE_LOGGING === 'true',
-  insecureAuth: true,
+  insecureAuth: !isVercel,
+  ssl: isVercel ? {rejectUnauthorized: true} : undefined,
   entities: [
     User,
     Session,

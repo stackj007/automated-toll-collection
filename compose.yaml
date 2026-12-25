@@ -1,0 +1,39 @@
+name: toll-local
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: TollCollection
+      MYSQL_USER: toll
+      MYSQL_PASSWORD: ${TOLL_PASSWORD:?Run node start.cjs}
+    volumes:
+      - data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u toll TollCollection -e "SELECT 1"']
+      interval: 4s
+      timeout: 5s
+      retries: 40
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_TYPE: mysql
+      DATABASE_URL: mysql://toll:${TOLL_PASSWORD}@db:3306/TollCollection
+      SESSION_SECRET: ${TOLL_SESSION:?Run node start.cjs}
+      UPLOADTHING_TOKEN: ${UPLOADTHING_TOKEN:?Missing UploadThing token}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:?Missing Stripe secret key}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      FRONTEND_URL: http://localhost:8000
+      PORT: "8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 4s
+      timeout: 5s
+      retries: 25
+volumes:
+  data:

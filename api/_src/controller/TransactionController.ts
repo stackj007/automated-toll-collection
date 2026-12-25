@@ -18,7 +18,7 @@ export class TransactionController {
   public async getUserTransactions(req, res) {
     try {
       const transactions = await AppDataSource.getRepository(Transaction).find({
-        where: {user: req.user},
+        where: {user: {id: req.user.id}},
         relations: ['user', 'tollGate'],
         order: {date: 'DESC'}
       })

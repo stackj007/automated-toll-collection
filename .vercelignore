@@ -1,0 +1,22 @@
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Local Docker configuration
+Dockerfile
+.dockerignore
+compose.yaml
+start.cjs
+mysql_data/
+
+# Dependencies and local builds
+**/node_modules/
+api/build/
+client/dist/
+
+# Local development
+.vscode/
+.idea/
+*.log
